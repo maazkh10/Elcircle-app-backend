@@ -227,6 +227,9 @@ const ODOO_PASSWORD = process.env.ODOO_API_KEY || process.env.ODOO_PASSWORD;
 
 // Odoo Target Model: Contact Form
 const PARTNER_MODEL = "res.partner";
+// Keep reads and points updates on the original contact when a newer
+// duplicate shares its email. Odoo's default ordering can select an empty copy.
+// Explicit ID ordering is stable even if a contact is renamed.
 
 // Technical Field Names on res.partner in Odoo Studio
 // const POINTS_FIELD = "x_studio_loyalty_points";
@@ -289,7 +292,7 @@ export async function getOdooPoints(email) {
     if (!uid) throw new Error("Odoo authentication failed.");
 
     const partnerIds = await executeOdooCall("object", "execute_kw", [
-      ODOO_DB, uid, ODOO_PASSWORD, PARTNER_MODEL, "search", [[["email", "=ilike", String(email || "").trim()]]], { limit: 1 }
+      ODOO_DB, uid, ODOO_PASSWORD, PARTNER_MODEL, "search", [[["email", "=ilike", String(email || "").trim()]]], { limit: 1, order: "id asc" }
     ]);
 
     if (!partnerIds || partnerIds.length === 0) {
@@ -336,7 +339,7 @@ export async function updateOdooPoints(email, pointsDelta, shopUrl, orderRef) {
 
     // B. Search for customer contact or auto-create if missing
     let partnerIds = await executeOdooCall("object", "execute_kw", [
-      ODOO_DB, uid, ODOO_PASSWORD, PARTNER_MODEL, "search", [[["email", "=ilike", String(email || "").trim()]]], { limit: 1 }
+      ODOO_DB, uid, ODOO_PASSWORD, PARTNER_MODEL, "search", [[["email", "=ilike", String(email || "").trim()]]], { limit: 1, order: "id asc" }
     ]);
 
     let partnerId;
@@ -432,7 +435,7 @@ export async function getOdooMembership(email) {
     PARTNER_MODEL,
     "search",
     [[["email", "=ilike", normalizedEmail]]],
-    { limit: 1 },
+    { limit: 1, order: "id asc" },
   ]);
 
   if (!Array.isArray(partnerIds) || partnerIds.length === 0) return null;
